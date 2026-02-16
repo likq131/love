@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>除夕快乐 - 给你的惊喜</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+            transition: background 0.3s ease;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            width: 320px;
+            padding: 30px 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .gift-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+            font-weight: bold;
+            width: 100%;
+            max-width: 260px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            width: 300px;
+            position: relative;
+            animation: scaleIn 0.4s ease;
+        }
+
+        .modal h2 {
+            font-size: 22px;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .modal p {
+            font-size: 18px;
+            color: #555;
+            line-height: 1.8;
+            margin-bottom: 25px;
+            font-weight: 500;
+        }
+
+        .modal-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            border-radius: 50px;
+            cursor: pointer;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        #fireworksCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 9999;
+            display: none;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div class="gift-icon">🎁</div>
+        <div class="title">除夕快乐</div>
+        <div class="subtitle">为你精心准备了一份特别的除夕礼物</div>
+        <button class="btn" onclick="openGift()">开启礼物</button>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <h2>一等奖520</h2>
+            <p>不止新年，不止520，往后的每一天我都想和你过。</p >
+            <button class="modal-btn" onclick="closeModal()">领取奖励</button>
+        </div>
+    </div>
+
+    <canvas id="fireworksCanvas"></canvas>
+
+    <script>
+        const modalOverlay = document.getElementById('modalOverlay');
+        const canvas = document.getElementById('fireworksCanvas');
+        const ctx = canvas.getContext('2d');
+        const originalBackground = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+        let fireworks = [];
+        let animationId = null;
+
+        function openGift() {
+            modalOverlay.classList.add('active');
+        }
+
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+            startFireworks();
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        function random(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        class Firework {
+            constructor() {
+                this.x = random(0, canvas.width);
+                this.y = canvas.height;
+                this.targetX = random(0, canvas.width);
+                this.targetY = random(0, canvas.height * 0.6);
+                this.speed = random(4, 8);
+                this.gravity = 0.05;
+                this.vx = (this.targetX - this.x) / (100 / this.speed);
+                this.vy = (this.targetY - this.y) / (100 / this.speed);
+                this.particles = [];
+                this.exploded = false;
+                this.hue = random(0, 360);
+                this.alpha = 1;
+            }
+
+            update() {
+                if (!this.exploded) {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    this.vy += this.gravity;
+                    if (this.y <= this.targetY) {
+                        this.explode();
+                    }
+                }
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += p.gravity;
+                    p.alpha -= p.fade;
+                    p.life--;
+                    if (p.life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+            }
+
+            explode() {
+                this.exploded = true;
+                for (let i = 0; i < 100; i++) {
+                    const angle = random(0, Math.PI * 2);
+                    const speed = random(1, 5);
+                    this.particles.push({
+                        x: this.x, y: this.y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        gravity: 0.03,
+                        hue: random(this.hue - 30, this.hue + 30),
+                        alpha: 1,
+                        fade: random(0.005, 0.015),
+                        life: random(100, 200)
+                    });
+                }
+            }
+
+            draw() {
+                if (!this.exploded) {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+                    ctx.fillStyle = `hsl(${this.hue}, 100%, 55%)`;
+                    ctx.fill();
+                }
+                this.particles.forEach(p => {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2);
+                    ctx.fillStyle = `hsla(${p.hue}, 100%, 65%, ${p.alpha})`;
+                    ctx.fill();
+                });
+            }
+        }
+
+        function startFireworks() {
+            resizeCanvas();
+            document.body.style.background = '#ffffff';
+            canvas.style.display = 'block';
+            fireworks = [];
+
+            const fireworkInterval = setInterval(() => {
+                fireworks.push(new Firework());
+                fireworks.push(new Firework());
+            }, 300);
+
+            function animate() {
+                ctx.fillStyle = 'rgba(255,255,255,0.1)';
+                ctx.fillRect(0,0,canvas.width,canvas.height);
+
+                for (let i = fireworks.length - 1; i >= 0; i--) {
+                    const f = fireworks[i];
+                    f.update();
+                    f.draw();
+                    if (f.exploded && f.particles.length === 0) {
+                        fireworks.splice(i,1);
+                    }
+                }
+                animationId = requestAnimationFrame(animate);
+            }
+            animate();
+
+            setTimeout(() => {
+                clearInterval(fireworkInterval);
+                setTimeout(() => {
+                    cancelAnimationFrame(animationId);
+                    canvas.style.display = 'none';
+                    document.body.style.background = originalBackground;
+                }, 3000);
+            }, 8000);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+    </script>
+</body>
+</html>
